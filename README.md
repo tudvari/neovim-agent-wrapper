@@ -16,9 +16,11 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-  "tudvari/neovim-agent-wrapper",
+  "git@github.com:tudvari/neovim-agent-wrapper.git",
 }
 ```
+
+Currently, the plugin must be installed via SSH.
 
 The plugin loads automatically and defines these mappings:
 
