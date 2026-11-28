@@ -1,4 +1,4 @@
-local function run_copilot_interactive()
+local function run_agent_interactive(command)
   local width = math.floor(vim.o.columns * 0.8)
   local height = math.floor(vim.o.lines * 0.8)
   local col = math.floor((vim.o.columns - width) / 2)
@@ -15,7 +15,7 @@ local function run_copilot_interactive()
     border = "rounded",
   })
 
-  vim.fn.termopen("copilot")
+  vim.fn.termopen({ command })
   vim.cmd("startinsert")
 end
 
@@ -45,7 +45,7 @@ local function get_visual_selection()
   return table.concat(lines, "\n")
 end
 
-local function run_copilot_command(opts)
+local function run_agent_command(command, opts)
   if opts.range > 0 then
     local code = get_visual_selection()
     if code and code ~= "" then
@@ -54,11 +54,23 @@ local function run_copilot_command(opts)
     end
   end
 
-  run_copilot_interactive()
+  run_agent_interactive(command)
 end
 
-vim.api.nvim_create_user_command("CopilotExplain", run_copilot_command, { range = true })
-vim.api.nvim_create_user_command("CopilotSuggest", run_copilot_command, { range = true })
+vim.api.nvim_create_user_command("CopilotExplain", function(opts)
+  run_agent_command("copilot", opts)
+end, { range = true })
+vim.api.nvim_create_user_command("CopilotSuggest", function(opts)
+  run_agent_command("copilot", opts)
+end, { range = true })
+vim.api.nvim_create_user_command("ClaudeExplain", function(opts)
+  run_agent_command("claude", opts)
+end, { range = true })
+vim.api.nvim_create_user_command("ClaudeSuggest", function(opts)
+  run_agent_command("claude", opts)
+end, { range = true })
 
 vim.keymap.set("v", "<leader>ce", ":CopilotExplain<CR>", { desc = "Copilot CLI: Interactive Explain" })
 vim.keymap.set({ "n", "v" }, "<leader>cs", ":CopilotSuggest<CR>", { desc = "Copilot CLI: Interactive Suggest" })
+vim.keymap.set("v", "<leader>ae", ":ClaudeExplain<CR>", { desc = "Claude CLI: Interactive Explain" })
+vim.keymap.set({ "n", "v" }, "<leader>as", ":ClaudeSuggest<CR>", { desc = "Claude CLI: Interactive Suggest" })
