@@ -59,6 +59,22 @@ local function run_agent_interactive(command)
     error("config.window must be float or split")
   end
 
+  local agent_win = vim.api.nvim_get_current_win()
+  vim.keymap.set("t", "<M-w>", function()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if win ~= agent_win
+        and vim.api.nvim_win_is_valid(win)
+        and vim.api.nvim_win_get_config(win).relative == ""
+      then
+        vim.cmd("stopinsert")
+        vim.api.nvim_set_current_win(win)
+        return
+      end
+    end
+
+    vim.notify("No other editor window to switch to", vim.log.levels.WARN)
+  end, { buffer = buf, desc = "Agent wrapper: focus another window" })
+
   vim.fn.termopen({ command })
   vim.cmd("startinsert")
 end
