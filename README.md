@@ -41,9 +41,9 @@ You can also run `:CopilotExplain`, `:CopilotSuggest`, `:ClaudeExplain`, or
 `:ClaudeSuggest`. Run a command after selecting text to copy that selection
 before the CLI opens.
 
-While the CLI is active, press `<M-w>` (Alt+w) to focus another editor window
-without closing the agent terminal. The agent terminal stays open in its
-original window.
+While the CLI is active, press `<C-w>` (Ctrl+w) or `<M-w>` (Alt+w) to focus
+another editor window without closing the agent terminal. The agent terminal
+stays open in its original window.
 
 ## Configuration
 

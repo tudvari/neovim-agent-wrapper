@@ -60,7 +60,7 @@ local function run_agent_interactive(command)
   end
 
   local agent_win = vim.api.nvim_get_current_win()
-  vim.keymap.set("t", "<M-w>", function()
+  local function focus_editor_window()
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       if win ~= agent_win
         and vim.api.nvim_win_is_valid(win)
@@ -73,7 +73,15 @@ local function run_agent_interactive(command)
     end
 
     vim.notify("No other editor window to switch to", vim.log.levels.WARN)
-  end, { buffer = buf, desc = "Agent wrapper: focus another window" })
+  end
+  vim.keymap.set("t", "<C-w>", focus_editor_window, {
+    buffer = buf,
+    desc = "Agent wrapper: focus another window",
+  })
+  vim.keymap.set("t", "<M-w>", focus_editor_window, {
+    buffer = buf,
+    desc = "Agent wrapper: focus another window",
+  })
 
   vim.fn.termopen({ command })
   vim.cmd("startinsert")
