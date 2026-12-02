@@ -44,8 +44,8 @@ local function run_agent_interactive(command)
       error("config.split_ratio must be a number from 1 to 99")
     end
     local dimension = (split == "left" or split == "right")
-      and vim.api.nvim_win_get_width(0)
-      or vim.api.nvim_win_get_height(0)
+      and vim.o.columns
+      or vim.o.lines
     local split_size = math.max(1, math.floor(dimension * split_ratio / 100))
 
     vim.cmd(split_command)
