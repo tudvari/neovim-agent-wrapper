@@ -17,12 +17,18 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ```lua
 {
   "git@github.com:tudvari/neovim-agent-wrapper.git",
+  main = "agent_wrapper",
+  opts = {
+    window = "split",
+    split = "right",
+    split_ratio = 30,
+  },
 }
 ```
 
 Currently, the plugin must be installed via SSH.
 
-The plugin loads automatically and defines these mappings:
+The plugin defines these mappings during setup:
 
 | Mapping | Action |
 | --- | --- |
@@ -37,8 +43,8 @@ before the CLI opens.
 
 ## Configuration
 
-Edit the `config` table at the top of `plugin/agent_wrapper.lua` to configure
-the plugin. The CLI opens in a centered floating terminal by default.
+The plugin is configured with `require("agent_wrapper").setup(opts)`. It loads
+with the defaults when installed without a plugin manager configuration.
 
 | Option | Default | Values | Description |
 | --- | --- | --- | --- |
@@ -47,24 +53,24 @@ the plugin. The CLI opens in a centered floating terminal by default.
 | `split_ratio` | `50` | Number from `1` to `99` | Percentage of the split given to the CLI; only used when `window = "split"`. |
 
 For example, to open the CLI below the editor and give it 30% of the available
-height (leaving approximately 70% for the editor), set the table to:
+height (leaving approximately 70% for the editor), use:
 
 ```lua
-local config = {
+require("agent_wrapper").setup({
   window = "split",
   split = "below",
   split_ratio = 30,
-}
+})
 ```
 
-For a vertical split on the right, configure:
+For a vertical split on the right, set:
 
 ```lua
-local config = {
+require("agent_wrapper").setup({
   window = "split",
   split = "right",
   split_ratio = 30,
-}
+})
 ```
 
 `split_ratio` controls the CLI terminal's share, with the editor using the
