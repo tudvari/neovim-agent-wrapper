@@ -1,19 +1,59 @@
-local function run_agent_interactive(command)
-  local width = math.floor(vim.o.columns * 0.8)
-  local height = math.floor(vim.o.lines * 0.8)
-  local col = math.floor((vim.o.columns - width) / 2)
-  local row = math.floor((vim.o.lines - height) / 2)
+local config = {
+  window = "float",
+  split = "below",
+  split_ratio = 50,
+}
 
+local function run_agent_interactive(command)
+  local window = config.window or "float"
   local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    width = width,
-    height = height,
-    col = col,
-    row = row,
-    style = "minimal",
-    border = "rounded",
-  })
+  if window == "float" then
+    local width = math.floor(vim.o.columns * 0.8)
+    local height = math.floor(vim.o.lines * 0.8)
+    local col = math.floor((vim.o.columns - width) / 2)
+    local row = math.floor((vim.o.lines - height) / 2)
+
+    vim.api.nvim_open_win(buf, true, {
+      relative = "editor",
+      width = width,
+      height = height,
+      col = col,
+      row = row,
+      style = "minimal",
+      border = "rounded",
+    })
+  elseif window == "split" then
+    local split = config.split or "below"
+    local commands = {
+      below = "botright split",
+      above = "topleft split",
+      left = "topleft vsplit",
+      right = "botright vsplit",
+    }
+    local split_command = commands[split]
+    if not split_command then
+      error("config.split must be below, above, left, or right")
+    end
+
+    local split_ratio = config.split_ratio or 50
+    if type(split_ratio) ~= "number" or split_ratio < 1 or split_ratio > 99 then
+      error("config.split_ratio must be a number from 1 to 99")
+    end
+    local dimension = (split == "left" or split == "right")
+      and vim.api.nvim_win_get_width(0)
+      or vim.api.nvim_win_get_height(0)
+    local split_size = math.max(1, math.floor(dimension * split_ratio / 100))
+
+    vim.cmd(split_command)
+    vim.api.nvim_win_set_buf(0, buf)
+    if split == "left" or split == "right" then
+      vim.api.nvim_win_set_width(0, split_size)
+    else
+      vim.api.nvim_win_set_height(0, split_size)
+    end
+  else
+    error("config.window must be float or split")
+  end
 
   vim.fn.termopen({ command })
   vim.cmd("startinsert")
