@@ -118,7 +118,7 @@ local function run_agent_command(command, opts)
     local code = get_visual_selection()
     if code and code ~= "" then
       vim.fn.setreg("+", code)
-      vim.notify("Kijelölt kód vágólapra másolva!", vim.log.levels.INFO)
+      vim.notify("Selected code copied to clipboard.", vim.log.levels.INFO)
     end
   end
 
