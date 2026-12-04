@@ -150,7 +150,28 @@ local function run_agent_interactive(command)
   active_agent = { buf = buf, win = agent_win }
   set_agent_keymaps(buf, agent_win)
 
-  active_agent.job = vim.fn.termopen({ command })
+  active_agent.job = vim.fn.termopen({ command }, {
+    on_exit = function()
+      vim.schedule(function()
+        if not active_agent or active_agent.buf ~= buf then
+          return
+        end
+
+        for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
+          for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tabpage)) do
+            if vim.api.nvim_win_get_buf(win) == buf then
+              vim.api.nvim_win_close(win, true)
+            end
+          end
+        end
+
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.api.nvim_buf_delete(buf, { force = true })
+        end
+        active_agent = nil
+      end)
+    end,
+  })
   vim.cmd("startinsert")
 end
 
