@@ -7,10 +7,20 @@ local defaults = {
 }
 
 local config = vim.deepcopy(defaults)
+local active_agent
 
-local function run_agent_interactive(command)
+local function find_window_for_buffer(buf)
+  for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tabpage)) do
+      if vim.api.nvim_win_get_buf(win) == buf then
+        return win
+      end
+    end
+  end
+end
+
+local function open_agent_window(buf)
   local window = config.window or "float"
-  local buf = vim.api.nvim_create_buf(false, true)
   if window == "float" then
     local width = math.floor(vim.o.columns * 0.8)
     local height = math.floor(vim.o.lines * 0.8)
@@ -59,7 +69,10 @@ local function run_agent_interactive(command)
     error("config.window must be float or split")
   end
 
-  local agent_win = vim.api.nvim_get_current_win()
+  return vim.api.nvim_get_current_win()
+end
+
+local function set_agent_keymaps(buf, agent_win)
   local function focus_editor_window()
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       if win ~= agent_win
@@ -82,8 +95,62 @@ local function run_agent_interactive(command)
     buffer = buf,
     desc = "Agent wrapper: focus another window",
   })
+end
 
-  vim.fn.termopen({ command })
+local function agent_is_running()
+  return active_agent
+    and active_agent.job
+    and active_agent.job > 0
+    and vim.fn.jobwait({ active_agent.job }, 0)[1] == -1
+end
+
+local function focus_active_agent()
+  if not agent_is_running() then
+    return false
+  end
+
+  if not vim.api.nvim_buf_is_valid(active_agent.buf) then
+    vim.notify("An agent is already running, but its terminal buffer is unavailable.", vim.log.levels.WARN)
+    return true
+  end
+
+  local agent_win = find_window_for_buffer(active_agent.buf)
+  if not agent_win then
+    agent_win = open_agent_window(active_agent.buf)
+    set_agent_keymaps(active_agent.buf, agent_win)
+  end
+
+  active_agent.win = agent_win
+  vim.api.nvim_set_current_win(agent_win)
+  vim.notify("An agent is already running; focusing its terminal.", vim.log.levels.INFO)
+  vim.cmd("startinsert")
+  return true
+end
+
+local function run_agent_interactive(command)
+  if focus_active_agent() then
+    return
+  end
+
+  local previous_buf = active_agent and active_agent.buf
+  local agent_win = previous_buf
+    and vim.api.nvim_buf_is_valid(previous_buf)
+    and find_window_for_buffer(previous_buf)
+  local buf = vim.api.nvim_create_buf(false, true)
+
+  if agent_win then
+    vim.api.nvim_win_set_buf(agent_win, buf)
+  else
+    agent_win = open_agent_window(buf)
+  end
+  if previous_buf and vim.api.nvim_buf_is_valid(previous_buf) then
+    vim.api.nvim_buf_delete(previous_buf, { force = true })
+  end
+
+  active_agent = { buf = buf, win = agent_win }
+  set_agent_keymaps(buf, agent_win)
+
+  active_agent.job = vim.fn.termopen({ command })
   vim.cmd("startinsert")
 end
 

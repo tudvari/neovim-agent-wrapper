@@ -41,6 +41,10 @@ You can also run `:CopilotExplain`, `:CopilotSuggest`, `:ClaudeExplain`, or
 `:ClaudeSuggest`. Run a command after selecting text to copy that selection
 before the CLI opens.
 
+Only one agent terminal runs at a time. Invoking another command while an agent
+is running focuses the existing terminal instead. After it exits, the next
+invocation reuses its window for the new session when possible.
+
 While the CLI is active, press `<C-w>` (Ctrl+w) or `<M-w>` (Alt+w) to focus
 another editor window without closing the agent terminal. The agent terminal
 stays open in its original window.
