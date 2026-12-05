@@ -7,8 +7,8 @@ selected code to the system clipboard before opening the CLI.
 ## Requirements
 
 - Neovim
-- The `copilot` CLI and/or `claude` CLI installed and available on `PATH`
-- A working Neovim `+clipboard` provider to copy selections
+- The configured CLI (`copilot` or `claude`) installed and available on `PATH`
+- A working Neovim `+clipboard` provider to copy visual selections
 
 ## Installation
 
@@ -28,22 +28,20 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 Currently, the plugin must be installed via SSH.
 
-The plugin defines these mappings during setup:
+The plugin defines these mappings during setup. Both run the configured agent;
+the visual mappings also copy the selection first:
 
 | Mapping | Action |
 | --- | --- |
-| `<leader>ce` in visual mode | Copy the selection and open Copilot CLI |
-| `<leader>cs` in normal or visual mode | Open Copilot CLI; copy the selection in visual mode |
-| `<leader>ae` in visual mode | Copy the selection and open Claude Code CLI |
-| `<leader>as` in normal or visual mode | Open Claude Code CLI; copy the selection in visual mode |
+| `<leader>ae` in visual mode | Run the configured agent with the selection copied |
+| `<leader>as` in normal or visual mode | Run the configured agent; copy the selection in visual mode |
 
-You can also run `:CopilotExplain`, `:CopilotSuggest`, `:ClaudeExplain`, or
-`:ClaudeSuggest`. Run a command after selecting text to copy that selection
-before the CLI opens.
+You can also run `:AgentWrapper`. Run it after selecting text to copy that
+selection before the CLI opens.
 
-Only one agent terminal runs at a time. Invoking another command while an agent
-is running focuses the existing terminal instead. After it exits, the next
-invocation reuses its window for the new session when possible.
+Only one agent terminal runs at a time. Invoking the mapping or command while an
+agent is running focuses the existing terminal instead. After it exits, the
+next invocation reuses its window for the new session when possible.
 
 While the CLI is active, press `<C-w>` (Ctrl+w) or `<M-w>` (Alt+w) to focus
 another editor window without closing the agent terminal. The agent terminal
@@ -56,22 +54,25 @@ with the defaults when installed without a plugin manager configuration.
 
 | Option | Default | Values | Description |
 | --- | --- | --- | --- |
+| `agent` | `"copilot"` | `"copilot"`, `"claude"` | CLI to run. |
 | `window` | `"float"` | `"float"`, `"split"` | Display the CLI in a floating window or a regular split. |
 | `split` | `"below"` | `"below"`, `"above"`, `"left"`, `"right"` | Position of the CLI split; only used when `window = "split"`. |
 | `split_ratio` | `50` | Number from `1` to `99` | Percentage of the split given to the CLI; only used when `window = "split"`. |
 
-For example, to open the CLI below the editor and give it 30% of the available
-height (leaving approximately 70% for the editor), use:
+For example, to use Claude Code and open it below the editor with 30% of the
+available height (leaving approximately 70% for the editor), use:
 
 ```lua
 require("agent_wrapper").setup({
+  agent = "claude",
   window = "split",
   split = "below",
   split_ratio = 30,
 })
 ```
 
-For a vertical split on the right, set:
+Set `agent = "copilot"` to use GitHub Copilot CLI instead. For a vertical split
+on the right, set:
 
 ```lua
 require("agent_wrapper").setup({

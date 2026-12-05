@@ -1,6 +1,7 @@
 local M = {}
 
 local defaults = {
+  agent = "copilot",
   window = "float",
   split = "below",
   split_ratio = 50,
@@ -218,25 +219,24 @@ function M.setup(opts)
     error("agent_wrapper.setup expects a table")
   end
 
-  config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
+  local new_config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
 
-  vim.api.nvim_create_user_command("CopilotExplain", function(command_opts)
-    run_agent_command("copilot", command_opts)
-  end, { range = true, force = true })
-  vim.api.nvim_create_user_command("CopilotSuggest", function(command_opts)
-    run_agent_command("copilot", command_opts)
-  end, { range = true, force = true })
-  vim.api.nvim_create_user_command("ClaudeExplain", function(command_opts)
-    run_agent_command("claude", command_opts)
-  end, { range = true, force = true })
-  vim.api.nvim_create_user_command("ClaudeSuggest", function(command_opts)
-    run_agent_command("claude", command_opts)
+  if new_config.agent ~= "copilot" and new_config.agent ~= "claude" then
+    error('agent_wrapper.setup: agent must be "copilot" or "claude"')
+  end
+
+  config = new_config
+
+  vim.api.nvim_create_user_command("AgentWrapper", function(command_opts)
+    run_agent_command(config.agent, command_opts)
   end, { range = true, force = true })
 
-  vim.keymap.set("v", "<leader>ce", ":CopilotExplain<CR>", { desc = "Copilot CLI: Interactive Explain" })
-  vim.keymap.set({ "n", "v" }, "<leader>cs", ":CopilotSuggest<CR>", { desc = "Copilot CLI: Interactive Suggest" })
-  vim.keymap.set("v", "<leader>ae", ":ClaudeExplain<CR>", { desc = "Claude CLI: Interactive Explain" })
-  vim.keymap.set({ "n", "v" }, "<leader>as", ":ClaudeSuggest<CR>", { desc = "Claude CLI: Interactive Suggest" })
+  vim.keymap.set("v", "<leader>ae", ":AgentWrapper<CR>", {
+    desc = "Agent wrapper: explain selection with configured agent",
+  })
+  vim.keymap.set({ "n", "v" }, "<leader>as", ":AgentWrapper<CR>", {
+    desc = "Agent wrapper: run configured agent",
+  })
 end
 
 return M
