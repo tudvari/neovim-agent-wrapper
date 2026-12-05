@@ -20,6 +20,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
   "tudvari/neovim-agent-wrapper",
   main = "agent_wrapper",
   opts = {
+    agent = "copilot",
     window = "split",
     split = "right",
     split_ratio = 30,
@@ -77,6 +78,7 @@ on the right, set:
 
 ```lua
 require("agent_wrapper").setup({
+  agent = "copilot",
   window = "split",
   split = "right",
   split_ratio = 30,
