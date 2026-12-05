@@ -9,6 +9,7 @@ local defaults = {
 
 local config = vim.deepcopy(defaults)
 local active_agent
+local is_setup = false
 
 local function find_window_for_buffer(buf)
   for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
@@ -52,7 +53,7 @@ local function open_agent_window(buf)
 
     local split_ratio = config.split_ratio or 50
     if type(split_ratio) ~= "number" or split_ratio < 1 or split_ratio > 99 then
-      error("config.split_ratio must be a number from 1 to 99")
+      error("config.split_ratio must be an integer from 1 to 99")
     end
     local dimension = (split == "left" or split == "right")
       and vim.o.columns
@@ -219,6 +220,9 @@ function M.setup(opts)
   if opts ~= nil and type(opts) ~= "table" then
     error("agent_wrapper.setup expects a table")
   end
+  if opts == nil and is_setup then
+    return
+  end
 
   local new_config = vim.tbl_deep_extend("force", vim.deepcopy(defaults), opts or {})
 
@@ -244,6 +248,7 @@ function M.setup(opts)
   end
 
   config = new_config
+  is_setup = true
 
   vim.api.nvim_create_user_command("AgentWrapper", function(command_opts)
     run_agent_command(config.agent, command_opts)

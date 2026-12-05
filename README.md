@@ -49,7 +49,9 @@ stays open in its original window.
 ## Configuration
 
 The plugin is configured with `require("agent_wrapper").setup(opts)`. It loads
-with the defaults when installed without a plugin manager configuration.
+with the defaults when installed without a plugin manager configuration. You
+can call `setup()` directly from your `init.lua`; the plugin's automatic load
+will preserve options already set this way.
 
 | Option | Default | Values | Description |
 | --- | --- | --- | --- |

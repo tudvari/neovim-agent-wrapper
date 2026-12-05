@@ -44,7 +44,8 @@ local function run()
     return { 0 }
   end
 
-  wrapper.setup()
+  wrapper.setup({ agent = "claude" })
+  vim.cmd("runtime plugin/agent_wrapper.lua")
   test("registers AgentWrapper", function()
     assert(vim.api.nvim_get_commands({}).AgentWrapper ~= nil)
   end)
@@ -56,6 +57,13 @@ local function run()
     "ghijkl",
     "mnopqr",
   })
+
+  test("preserves init.lua configuration during automatic loading", function()
+    vim.cmd("AgentWrapper")
+    assert(launched[#launched] == "claude")
+  end)
+  launched = {}
+  wrapper.setup({ agent = "copilot" })
 
   test("copies a characterwise selection", function()
     set_selection(1, 2, 2, 4, "v")
