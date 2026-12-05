@@ -33,8 +33,8 @@ the visual mappings also copy the selection first:
 
 | Mapping | Action |
 | --- | --- |
-| `<leader>ae` in visual mode | Run the configured agent with the selection copied |
-| `<leader>as` in normal or visual mode | Run the configured agent; copy the selection in visual mode |
+| `<leader>ce` in visual mode | Run the configured agent with the selection copied |
+| `<leader>cs` in normal or visual mode | Run the configured agent; copy the selection in visual mode |
 
 You can also run `:AgentWrapper`. Run it after selecting text to copy that
 selection before the CLI opens.

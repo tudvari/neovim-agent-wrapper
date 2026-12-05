@@ -231,10 +231,10 @@ function M.setup(opts)
     run_agent_command(config.agent, command_opts)
   end, { range = true, force = true })
 
-  vim.keymap.set("v", "<leader>ae", ":AgentWrapper<CR>", {
+  vim.keymap.set("v", "<leader>ce", ":AgentWrapper<CR>", {
     desc = "Agent wrapper: explain selection with configured agent",
   })
-  vim.keymap.set({ "n", "v" }, "<leader>as", ":AgentWrapper<CR>", {
+  vim.keymap.set({ "n", "v" }, "<leader>cs", ":AgentWrapper<CR>", {
     desc = "Agent wrapper: run configured agent",
   })
 end

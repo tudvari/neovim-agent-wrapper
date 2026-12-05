@@ -56,8 +56,8 @@ adding separate Copilot or Claude implementations.
 - Preserve the existing command/key pairing:
   - `CopilotExplain` / `<leader>ce` use visual mode and copy the selection.
   - `CopilotSuggest` / `<leader>cs` support normal and visual mode.
-  - `ClaudeExplain` / `<leader>ae` use visual mode and copy the selection.
-  - `ClaudeSuggest` / `<leader>as` support normal and visual mode.
+  - `<leader>ce` uses visual mode and copies the selection.
+  - `<leader>cs` supports normal and visual mode.
 - User commands use `range = true`; visual mapping behavior depends on
   `opts.range`, not on a hard-coded selection.
 - Clipboard operations use Neovim's `+` register (`vim.fn.setreg("+", code)`),
