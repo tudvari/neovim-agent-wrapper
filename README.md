@@ -6,9 +6,10 @@ selected code to the system clipboard before opening the CLI.
 
 ## Requirements
 
-- Neovim
+- Neovim 0.10 or later
 - The configured CLI (`copilot` or `claude`) installed and available on `PATH`
-- A working Neovim `+clipboard` provider to copy visual selections
+- A working Neovim `+clipboard` provider to copy visual selections; normal-mode
+  invocations do not require clipboard access
 
 ## Installation
 
@@ -16,7 +17,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-  "git@github.com:tudvari/neovim-agent-wrapper.git",
+  "tudvari/neovim-agent-wrapper",
   main = "agent_wrapper",
   opts = {
     window = "split",
@@ -25,8 +26,6 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
   },
 }
 ```
-
-Currently, the plugin must be installed via SSH.
 
 The plugin defines these mappings during setup. Both run the configured agent;
 the visual mappings also copy the selection first:
@@ -57,7 +56,7 @@ with the defaults when installed without a plugin manager configuration.
 | `agent` | `"copilot"` | `"copilot"`, `"claude"` | CLI to run. |
 | `window` | `"float"` | `"float"`, `"split"` | Display the CLI in a floating window or a regular split. |
 | `split` | `"below"` | `"below"`, `"above"`, `"left"`, `"right"` | Position of the CLI split; only used when `window = "split"`. |
-| `split_ratio` | `50` | Number from `1` to `99` | Percentage of the split given to the CLI; only used when `window = "split"`. |
+| `split_ratio` | `50` | Integer from `1` to `99` | Percentage of the split given to the CLI; only used when `window = "split"`. |
 
 For example, to use Claude Code and open it below the editor with 30% of the
 available height (leaving approximately 70% for the editor), use:
@@ -85,3 +84,11 @@ require("agent_wrapper").setup({
 `split_ratio` controls the CLI terminal's share, with the editor using the
 remaining space. Close the terminal using its normal exit command (for example,
 `Ctrl-d`).
+
+## Tests
+
+Run the headless test suite from the repository root:
+
+```sh
+nvim --headless -u NONE -c 'set rtp^=.' -c 'luafile tests/run.lua'
+```

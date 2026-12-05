@@ -173,37 +173,38 @@ local function run_agent_interactive(command)
       end)
     end,
   })
+  if active_agent.job <= 0 then
+    if vim.api.nvim_win_is_valid(agent_win) then
+      vim.api.nvim_win_close(agent_win, true)
+    end
+    if vim.api.nvim_buf_is_valid(buf) then
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+    active_agent = nil
+    vim.notify("Failed to start " .. command .. ".", vim.log.levels.ERROR)
+    return
+  end
+
   vim.cmd("startinsert")
 end
 
 local function get_visual_selection()
   local start_pos = vim.fn.getpos("'<")
   local end_pos = vim.fn.getpos("'>")
-  local srow, scol = start_pos[2], start_pos[3]
-  local erow, ecol = end_pos[2], end_pos[3]
-
-  if srow > erow or (srow == erow and scol > ecol) then
-    srow, erow = erow, srow
-    scol, ecol = ecol, scol
-  end
-
-  local lines = vim.api.nvim_buf_get_lines(0, srow - 1, erow, false)
-  if #lines == 0 then return nil end
-
-  if vim.fn.visualmode() == "v" then
-    if #lines == 1 then
-      lines[1] = string.sub(lines[1], scol, ecol)
-    else
-      lines[1] = string.sub(lines[1], scol)
-      lines[#lines] = string.sub(lines[#lines], 1, ecol)
-    end
-  end
-
+  local lines = vim.fn.getregion(start_pos, end_pos, {
+    type = vim.fn.visualmode(),
+    exclusive = vim.o.selection == "exclusive",
+  })
   return table.concat(lines, "\n")
 end
 
 local function run_agent_command(command, opts)
-  if opts.range > 0 then
+  if vim.fn.executable(command) ~= 1 then
+    vim.notify(command .. " was not found on PATH.", vim.log.levels.ERROR)
+    return
+  end
+
+  if opts.range and opts.range > 0 then
     local code = get_visual_selection()
     if code and code ~= "" then
       vim.fn.setreg("+", code)
@@ -223,6 +224,23 @@ function M.setup(opts)
 
   if new_config.agent ~= "copilot" and new_config.agent ~= "claude" then
     error('agent_wrapper.setup: agent must be "copilot" or "claude"')
+  end
+  if new_config.window ~= "float" and new_config.window ~= "split" then
+    error('agent_wrapper.setup: window must be "float" or "split"')
+  end
+  if new_config.split ~= "below"
+    and new_config.split ~= "above"
+    and new_config.split ~= "left"
+    and new_config.split ~= "right"
+  then
+    error('agent_wrapper.setup: split must be "below", "above", "left", or "right"')
+  end
+  if type(new_config.split_ratio) ~= "number"
+    or new_config.split_ratio % 1 ~= 0
+    or new_config.split_ratio < 1
+    or new_config.split_ratio > 99
+  then
+    error("agent_wrapper.setup: split_ratio must be an integer from 1 to 99")
   end
 
   config = new_config
