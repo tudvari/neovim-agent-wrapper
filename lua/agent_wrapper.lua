@@ -9,7 +9,58 @@ local defaults = {
 
 local config = vim.deepcopy(defaults)
 local active_agent
+local last_agent_diff
+local last_diff_error
 local is_setup = false
+
+local function run_git(args, cwd, index_path)
+  if vim.fn.executable("git") ~= 1 then
+    return nil, "git was not found on PATH"
+  end
+
+  local command = { "git" }
+  vim.list_extend(command, args)
+  local options = { cwd = cwd, text = true }
+  if index_path then
+    options.env = { GIT_INDEX_FILE = index_path }
+  end
+
+  local result = vim.system(command, options):wait()
+  if result.code ~= 0 then
+    return nil, vim.trim(result.stderr ~= "" and result.stderr or result.stdout)
+  end
+  return vim.trim(result.stdout)
+end
+
+local function capture_worktree_tree(cwd)
+  local root, err = run_git({ "rev-parse", "--show-toplevel" }, cwd)
+  if not root then
+    return nil, nil, err
+  end
+
+  local index_path = vim.fn.tempname()
+  local head = run_git({ "rev-parse", "--verify", "HEAD" }, root)
+  local read_tree_args = head and { "read-tree", head } or { "read-tree", "--empty" }
+  local _, read_tree_error = run_git(read_tree_args, root, index_path)
+  if read_tree_error then
+    vim.fn.delete(index_path)
+    return nil, nil, read_tree_error
+  end
+
+  local _, add_error = run_git({ "add", "-A", "--" }, root, index_path)
+  if add_error then
+    vim.fn.delete(index_path)
+    return nil, nil, add_error
+  end
+
+  local tree, tree_error = run_git({ "write-tree" }, root, index_path)
+  vim.fn.delete(index_path)
+  if not tree then
+    return nil, nil, tree_error
+  end
+
+  return tree, root
+end
 
 local function find_window_for_buffer(buf)
   for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
@@ -74,6 +125,39 @@ local function open_agent_window(buf)
   return vim.api.nvim_get_current_win()
 end
 
+local function open_diff_window(diff)
+  local lines = diff ~= "" and vim.split(diff, "\n", { trimempty = true })
+    or { "No changes from the last agent session." }
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].filetype = "diff"
+  vim.bo[buf].modifiable = false
+
+  local width = math.max(1, math.floor(vim.o.columns * 0.8))
+  local height = math.max(1, math.floor(vim.o.lines * 0.8))
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    width = width,
+    height = height,
+    col = math.floor((vim.o.columns - width) / 2),
+    row = math.floor((vim.o.lines - height) / 2),
+    style = "minimal",
+    border = "rounded",
+    title = " Agent diff ",
+    title_pos = "center",
+  })
+
+  local close = function()
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+  end
+  vim.keymap.set("n", "q", close, { buffer = buf, desc = "Close agent diff" })
+  vim.keymap.set("n", "<Esc>", close, { buffer = buf, desc = "Close agent diff" })
+end
+
 local function set_agent_keymaps(buf, agent_win)
   local function focus_editor_window()
     for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -134,6 +218,13 @@ local function run_agent_interactive(command)
     return
   end
 
+  local baseline_tree, repo_root, diff_error = capture_worktree_tree(vim.fn.getcwd())
+  last_agent_diff = nil
+  last_diff_error = diff_error
+  if diff_error then
+    vim.notify("Could not capture agent diff: " .. diff_error, vim.log.levels.WARN)
+  end
+
   local previous_buf = active_agent and active_agent.buf
   local agent_win = previous_buf
     and vim.api.nvim_buf_is_valid(previous_buf)
@@ -149,14 +240,37 @@ local function run_agent_interactive(command)
     vim.api.nvim_buf_delete(previous_buf, { force = true })
   end
 
-  active_agent = { buf = buf, win = agent_win }
+  active_agent = {
+    buf = buf,
+    win = agent_win,
+    baseline_tree = baseline_tree,
+    repo_root = repo_root,
+  }
   set_agent_keymaps(buf, agent_win)
 
   active_agent.job = vim.fn.termopen({ command }, {
     on_exit = function()
-      vim.schedule(function()
+      local function finish()
         if not active_agent or active_agent.buf ~= buf then
           return
+        end
+
+        if active_agent.baseline_tree and active_agent.repo_root then
+          local current_tree, _, snapshot_error = capture_worktree_tree(active_agent.repo_root)
+          if not current_tree then
+            last_diff_error = snapshot_error
+          else
+            local diff, diff_command_error = run_git({
+              "diff",
+              "--no-ext-diff",
+              "--no-color",
+              "--unified=0",
+              active_agent.baseline_tree,
+              current_tree,
+            }, active_agent.repo_root)
+            last_agent_diff = diff
+            last_diff_error = diff_command_error
+          end
         end
 
         for _, tabpage in ipairs(vim.api.nvim_list_tabpages()) do
@@ -171,7 +285,13 @@ local function run_agent_interactive(command)
           vim.api.nvim_buf_delete(buf, { force = true })
         end
         active_agent = nil
-      end)
+      end
+
+      if vim.in_fast_event() then
+        vim.schedule(finish)
+      else
+        finish()
+      end
     end,
   })
   if active_agent.job <= 0 then
@@ -187,6 +307,18 @@ local function run_agent_interactive(command)
   end
 
   vim.cmd("startinsert")
+end
+
+function M.show_last_diff()
+  if last_diff_error then
+    vim.notify("Agent diff is unavailable: " .. last_diff_error, vim.log.levels.ERROR)
+    return
+  end
+  if last_agent_diff == nil then
+    vim.notify("No completed agent diff is available.", vim.log.levels.WARN)
+    return
+  end
+  open_diff_window(last_agent_diff)
 end
 
 local function get_visual_selection()
@@ -259,6 +391,9 @@ function M.setup(opts)
   })
   vim.keymap.set({ "n", "v" }, "<leader>cs", ":AgentWrapper<CR>", {
     desc = "Agent wrapper: run configured agent",
+  })
+  vim.keymap.set("n", "<leader>cdi", M.show_last_diff, {
+    desc = "Agent wrapper: show the last agent diff",
   })
 end
 

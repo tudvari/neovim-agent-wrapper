@@ -19,6 +19,7 @@ local function run()
   local wrapper = require("agent_wrapper")
   local copied = {}
   local launched = {}
+  local launch_options = {}
   local notifications = {}
   local executable = vim.fn.executable
   local setreg = vim.fn.setreg
@@ -35,8 +36,9 @@ local function run()
   vim.fn.setreg = function(register, value)
     copied[#copied + 1] = { register = register, value = value }
   end
-  local fake_termopen = function(command)
+  local fake_termopen = function(command, options)
     launched[#launched + 1] = command[1]
+    launch_options[#launch_options + 1] = options
     return 1000 + #launched
   end
   vim.fn.termopen = fake_termopen
@@ -126,6 +128,44 @@ local function run()
     vim.api.nvim_set_current_win(source_win)
     vim.cmd("AgentWrapper")
     assert(launched[#launched] == "claude")
+  end)
+
+  test("shows the last agent diff in a floating window", function()
+    local original_cwd = vim.fn.getcwd()
+    local temp_dir = vim.fn.tempname()
+    assert(vim.fn.mkdir(temp_dir, "p") == 1)
+    assert(vim.system({ "git", "init", "-q" }, { cwd = temp_dir }):wait().code == 0)
+    local function write_file(name, content)
+      local file = assert(io.open(temp_dir .. "/" .. name, "w"))
+      file:write(content)
+      file:close()
+    end
+    write_file("existing.lua", "before\n")
+    write_file("preexisting.lua", "already changed\n")
+    vim.api.nvim_set_current_win(source_win)
+    vim.cmd("lcd " .. vim.fn.fnameescape(temp_dir))
+
+    wrapper.setup({ agent = "copilot" })
+    vim.api.nvim_set_current_win(source_win)
+    vim.cmd("AgentWrapper")
+    assert(vim.fn.maparg("<leader>cdi", "n") ~= "")
+    write_file("existing.lua", "after\n")
+    write_file("new.lua", "added\n")
+    launch_options[#launch_options].on_exit(0, 0)
+    vim.api.nvim_set_current_win(source_win)
+    vim.cmd("lcd " .. vim.fn.fnameescape(original_cwd))
+
+    wrapper.show_last_diff()
+    assert(vim.api.nvim_win_get_config(0).relative == "editor")
+    local diff = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    assert(diff:match("existing%.lua"))
+    assert(diff:match("new%.lua"))
+    assert(not diff:match("preexisting%.lua"))
+    assert(diff:match("%-before"))
+    assert(diff:match("%+after"))
+    assert(diff:match("%+added"))
+    assert(not diff:match("\n [^\n]"))
+    vim.fn.delete(temp_dir, "rf")
   end)
 
   local invalid_options = {

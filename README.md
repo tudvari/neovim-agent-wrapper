@@ -8,6 +8,7 @@ selected code to the system clipboard before opening the CLI.
 
 - Neovim 0.10 or later
 - The configured CLI (`copilot` or `claude`) installed and available on `PATH`
+- Git for the last-run diff preview
 - A working Neovim `+clipboard` provider to copy visual selections; normal-mode
   invocations do not require clipboard access
 
@@ -35,9 +36,15 @@ the visual mappings also copy the selection first:
 | --- | --- |
 | `<leader>ce` in visual mode | Run the configured agent with the selection copied |
 | `<leader>cs` in normal or visual mode | Run the configured agent; copy the selection in visual mode |
+| `<leader>cdi` in normal mode | Show the last completed agent run's changes in a floating diff window |
 
 You can also run `:AgentWrapper`. Run it after selecting text to copy that
 selection before the CLI opens.
+
+The diff preview groups changes by file and shows only added/removed lines.
+It compares the repository state before and after the last agent run, so
+pre-existing changes are excluded. Press `q` or `<Esc>` to close it. The agent
+still runs outside a Git repository, but its diff preview is unavailable there.
 
 Only one agent terminal runs at a time. Invoking the mapping or command while an
 agent is running focuses the existing terminal instead. After it exits, the
