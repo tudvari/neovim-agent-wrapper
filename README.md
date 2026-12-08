@@ -55,6 +55,16 @@ another editor window without closing the agent terminal. The agent terminal
 stays open in its original window. Arrow keys are passed through to the CLI,
 so interactive prompts and choice lists can use them normally.
 
+Scroll the CLI output using its built-in controls:
+
+- **Copilot CLI:** Use the mouse wheel or `PageUp`/`PageDown`. Scrolling up
+  pauses auto-scroll; scroll to the bottom or use **Jump to latest** to resume.
+- **Claude Code CLI:** Run `/tui fullscreen` to enable fullscreen rendering.
+  Use the mouse wheel or `PageUp`/`PageDown` to scroll, `Ctrl+Home` to jump to
+  the start, and `Ctrl+End` to return to the latest message. On a MacBook,
+  `Fn+Up`/`Fn+Down` send `PageUp`/`PageDown`. Press `Ctrl+O` for transcript
+  mode, where `j`/`k`, `g`/`G`, and `Ctrl+B`/`Ctrl+F` navigate the conversation.
+
 ## Configuration
 
 The plugin is configured with `require("agent_wrapper").setup(opts)`. It loads
