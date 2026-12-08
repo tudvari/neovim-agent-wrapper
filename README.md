@@ -53,9 +53,7 @@ next invocation reuses its window for the new session when possible.
 While the CLI is active, press `<C-w>` (Ctrl+w) or `<M-w>` (Alt+w) to focus
 another editor window without closing the agent terminal. The agent terminal
 stays open in its original window. Arrow keys are passed through to the CLI,
-so interactive prompts and choice lists can use them normally. Press
-`<M-u>` or `<M-d>` (Alt+U/D) to scroll the terminal output; press `i` to resume
-interacting with the CLI.
+so interactive prompts and choice lists can use them normally.
 
 ## Configuration
 

@@ -81,23 +81,6 @@ local function run()
     assert(not has_mapping(normal_maps, "<M-Up>"))
     assert(not has_mapping(normal_maps, "<M-Down>"))
   end)
-  test("maps Alt+U and Alt+D to scroll the agent window", function()
-    local agent_buf = vim.api.nvim_get_current_buf()
-    local terminal_maps = vim.api.nvim_buf_get_keymap(agent_buf, "t")
-    local normal_maps = vim.api.nvim_buf_get_keymap(agent_buf, "n")
-    local function has_mapping(maps, lhs)
-      for _, mapping in ipairs(maps) do
-        if mapping.lhs == lhs then
-          return true
-        end
-      end
-      return false
-    end
-    assert(has_mapping(terminal_maps, "<M-u>"))
-    assert(has_mapping(terminal_maps, "<M-d>"))
-    assert(has_mapping(normal_maps, "<M-u>"))
-    assert(has_mapping(normal_maps, "<M-d>"))
-  end)
   launched = {}
   wrapper.setup({ agent = "copilot" })
 
