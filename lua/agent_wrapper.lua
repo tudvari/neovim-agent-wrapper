@@ -181,19 +181,19 @@ local function set_agent_keymaps(buf, agent_win)
     buffer = buf,
     desc = "Agent wrapper: focus another window",
   })
-  vim.keymap.set("t", "<Up>", "<C-\\><C-n><C-y>", {
+  vim.keymap.set("t", "<M-u>", "<C-\\><C-n><C-y>", {
     buffer = buf,
     desc = "Agent wrapper: scroll terminal up",
   })
-  vim.keymap.set("t", "<Down>", "<C-\\><C-n><C-e>", {
+  vim.keymap.set("t", "<M-d>", "<C-\\><C-n><C-e>", {
     buffer = buf,
     desc = "Agent wrapper: scroll terminal down",
   })
-  vim.keymap.set("n", "<Up>", "<C-y>", {
+  vim.keymap.set("n", "<M-u>", "<C-y>", {
     buffer = buf,
     desc = "Agent wrapper: scroll terminal up",
   })
-  vim.keymap.set("n", "<Down>", "<C-e>", {
+  vim.keymap.set("n", "<M-d>", "<C-e>", {
     buffer = buf,
     desc = "Agent wrapper: scroll terminal down",
   })
