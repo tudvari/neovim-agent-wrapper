@@ -64,6 +64,23 @@ local function run()
     vim.cmd("AgentWrapper")
     assert(launched[#launched] == "claude")
   end)
+  test("maps terminal arrow keys to scroll the agent window", function()
+    local agent_buf = vim.api.nvim_get_current_buf()
+    local terminal_maps = vim.api.nvim_buf_get_keymap(agent_buf, "t")
+    local normal_maps = vim.api.nvim_buf_get_keymap(agent_buf, "n")
+    local function has_mapping(maps, lhs)
+      for _, mapping in ipairs(maps) do
+        if mapping.lhs == lhs then
+          return true
+        end
+      end
+      return false
+    end
+    assert(has_mapping(terminal_maps, "<Up>"))
+    assert(has_mapping(terminal_maps, "<Down>"))
+    assert(has_mapping(normal_maps, "<Up>"))
+    assert(has_mapping(normal_maps, "<Down>"))
+  end)
   launched = {}
   wrapper.setup({ agent = "copilot" })
 
